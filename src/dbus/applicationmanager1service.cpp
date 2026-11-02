@@ -24,6 +24,7 @@
 #include <QProcess>
 #include <QSet>
 #include <QStringBuilder>
+#include <algorithm>
 #include <unistd.h>
 
 using namespace Qt::StringLiterals;
@@ -184,8 +185,13 @@ ApplicationManager1Service::ApplicationManager1Service(std::unique_ptr<Identifie
         } else {
             qCInfo(amPrelaunchSplash) << "PrelaunchSplashHelper initialized.";
         }
-    } else {
-        qCInfo(amPrelaunchSplash) << "Skip PrelaunchSplashHelper (not running on Wayland)";
+
+        m_activationTokenHelper.reset(new (std::nothrow) ActivationTokenHelper());
+        if (!m_activationTokenHelper) {
+            qCWarning(amActivationToken) << "Failed to allocate ActivationTokenHelper.";
+        } else {
+            qCInfo(amActivationToken) << "ActivationTokenHelper initialized.";
+        }
     }
 
     m_reloadTimer.setInterval(500);
@@ -1015,6 +1021,24 @@ QDBusObjectPath ApplicationManager1Service::executeCommand(const QString &progra
     }
     for (auto it = envVars.constBegin(); it != envVars.constEnd(); ++it) {
         environment << QString{"%1=%2"}.arg(it.key(), it.value());
+    }
+
+    // Request an activation token (Wayland only) and inject it as
+    // XDG_ACTIVATION_TOKEN so the launched program can gain focus.
+    if (auto *helper = activationTokenHelper()) {
+        if (helper->isActive()) {
+            // Reuse an existing token supplied by the caller if present;
+            // otherwise mint a fresh one for the launched program.
+            const bool hasToken = std::any_of(environment.cbegin(), environment.cend(), [](const QString &var) {
+                return var.startsWith(u"XDG_ACTIVATION_TOKEN="_s);
+            });
+            if (!hasToken) {
+                QString token = helper->requestToken();
+                if (!token.isEmpty()) {
+                    environment.append(u"XDG_ACTIVATION_TOKEN=%1"_s.arg(token));
+                }
+            }
+        }
     }
 
     QList<SystemdProperty> properties;
