@@ -512,6 +512,31 @@ QDBusObjectPath ApplicationService::Launch(const QString &action, const QStringL
 
     optionsMap["path"] = workingDir;
 
+    // Request an activation token (Wayland only) and inject it as XDG_ACTIVATION_TOKEN.
+    // Skip autostart launches to avoid stealing focus at login time.
+    if (!isAutostartLaunch) {
+        if (auto *helper = parent()->activationTokenHelper()) {
+            if (helper->isActive()) {
+                const auto &envKey = fromStaticRaw(EnvKey);
+                QStringList envs = optionsMap.value(envKey).toStringList();
+
+                // Reuse an existing token supplied by the caller if present;
+                // otherwise mint a fresh one for the launched app.
+                const bool hasToken = std::any_of(envs.cbegin(), envs.cend(), [](const QString &var) {
+                    return var.startsWith(u"XDG_ACTIVATION_TOKEN="_s);
+                });
+                if (!hasToken) {
+                    QString token = helper->requestToken();
+                    if (!token.isEmpty()) {
+                        envs.append(u"XDG_ACTIVATION_TOKEN=%1"_s.arg(token));
+                    }
+                }
+
+                optionsMap.insert(envKey, envs);
+            }
+        }
+    }
+
     auto cmds = generateCommand(optionsMap);
     auto task = processExec(execStr, fields);
     if (!task) {
