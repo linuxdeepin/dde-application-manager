@@ -184,8 +184,14 @@ ApplicationManager1Service::ApplicationManager1Service(std::unique_ptr<Identifie
         } else {
             qCInfo(amPrelaunchSplash) << "PrelaunchSplashHelper initialized.";
         }
+
+        m_activationTokenHelper.reset(new (std::nothrow) ActivationTokenHelper());
+        if (!m_activationTokenHelper) {
+            qCWarning(amActivationToken) << "Failed to allocate ActivationTokenHelper.";
+        } else {
+            qCInfo(amActivationToken) << "ActivationTokenHelper initialized.";
+        }
     } else {
-        qCInfo(amPrelaunchSplash) << "Skip PrelaunchSplashHelper (not running on Wayland)";
     }
 
     m_reloadTimer.setInterval(500);

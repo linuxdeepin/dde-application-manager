@@ -512,6 +512,19 @@ QDBusObjectPath ApplicationService::Launch(const QString &action, const QStringL
 
     optionsMap["path"] = workingDir;
 
+    // Request an activation token (Wayland only) and inject it as XDG_ACTIVATION_TOKEN.
+    if (auto *helper = parent()->activationTokenHelper()) {
+        if (helper->isActive()) {
+            QString token = helper->requestToken();
+            if (!token.isEmpty()) {
+                const auto &envKey = fromStaticRaw(EnvKey);
+                QStringList envs = optionsMap.value(envKey).toStringList();
+                envs.append(u"XDG_ACTIVATION_TOKEN=%1"_s.arg(token));
+                optionsMap.insert(envKey, envs);
+            }
+        }
+    }
+
     auto cmds = generateCommand(optionsMap);
     auto task = processExec(execStr, fields);
     if (!task) {
