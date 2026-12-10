@@ -1,3 +1,20 @@
+dde-application-manager (6.3.0) unstable; urgency=medium
+
+  * feat: expose localized desktop entry keywords over D-Bus
+  * fix(hooks): move debFix outside loader trust
+  * chore: Sync by
+    https://github.com/linuxdeepin/.github/commit/88d36aea6c90c8d1de4d42
+    c68aebbf72bcb80b1c
+  * docs: fix DConfig documentation accuracy issues
+  * fix: make application manager DConfig internals private
+  * chore: Sync release-line guard template
+  * feat: add THP mode configuration and cgroup application support
+  * fix(logging): apply DTK DConfig rules
+  * fix: use DConfig subpath discovery for session overrides
+  * feat: implement treeland-activation-token-unstable-v1 protocol
+
+ -- Fangxun Zhao <zhaofangxun@uniontech.com>  Thu, 10 Dec 2026 17:29:34 +0800
+
 dde-application-manager (1.2.63) unstable; urgency=medium
 
   * chore(systemd): remove hardcoded qt logging rule
