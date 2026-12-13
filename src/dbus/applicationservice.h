@@ -92,6 +92,9 @@ public:
     [[nodiscard]] QStringList mimeTypes() const noexcept;
     void setMimeTypes(const QStringList &value) noexcept;
 
+    Q_PROPERTY(bool RunningSingleton READ runningSingleton NOTIFY runningSingletonChanged)
+    [[nodiscard]] bool runningSingleton() const noexcept;
+
     Q_PROPERTY(QList<QDBusObjectPath> Instances READ instances NOTIFY instanceChanged)
     [[nodiscard]] QList<QDBusObjectPath> instances() const noexcept;
 
@@ -183,6 +186,7 @@ Q_SIGNALS:
     void x_FlatpakChanged();
     void x_linglongChanged();
     void instanceChanged();
+    void runningSingletonChanged();
     void lastLaunchedTimeChanged();
     void iconsChanged();
     void nameChanged();

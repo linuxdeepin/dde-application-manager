@@ -170,6 +170,8 @@ ApplicationManager1Service::ApplicationManager1Service(std::unique_ptr<Identifie
     : m_identifier(std::move(ptr))
     , m_storage(std::move(storage))
 {
+    connect(&m_gpuManager, &GpuManager::gpuInfoChanged, this, &ApplicationManager1Service::nonDefaultGPUChanged);
+
     // Initialize prelaunch splash helper only when running on Wayland.
     bool isWayland = false;
     if (auto *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {

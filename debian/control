@@ -21,6 +21,7 @@ Homepage: https://github.com/linuxdeepin/dde-application-manager
 Package: dde-application-manager
 Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends}, libdtk6core (>> 6.7.54)
+Recommends: switcheroo-control
 Description:  Application manager for DDE.
   Launch applications by systemd for more caps.
 

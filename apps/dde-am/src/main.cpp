@@ -176,6 +176,8 @@ int handleLaunchApp(const QCommandLineParser &parser,
     }
 
     Launcher launcher;
+    if (parser.isSet("gpu"))
+        launcher.setNonDefaultGpu(parser.value("gpu-name"));
     if (parser.isSet(launchedByUserOption)) {
         launcher.setLaunchedType(Launcher::Type::ByUser);
     }
@@ -278,6 +280,9 @@ int main(int argc, char *argv[])
     const QCommandLineOption actionOption({"a", "action"}, "Specify action identifier to trigger for the application.", "action");
     parser.addOption(actionOption);
 
+    parser.addOption(QCommandLineOption("gpu", "Launch on the non-default GPU.", "non-default"));
+    parser.addOption(QCommandLineOption("gpu-name", "Require this GPU name with --gpu=non-default.", "name"));
+
     // Common Options
     const QCommandLineOption envOption(
         {"e", "env"}, "Set environment variable, format: NAME=VALUE (can be used multiple times).", "env");
@@ -315,6 +320,12 @@ int main(int argc, char *argv[])
     // Validate mode and arguments
     const bool hasCommand = parser.isSet(executeOption);
     const QStringList posArgs = parser.positionalArguments();
+
+    if ((parser.isSet("gpu") && (hasCommand || parser.isSet(listOption) || parser.value("gpu") != "non-default"))
+        || (parser.isSet("gpu-name") && !parser.isSet("gpu"))) {
+        qCritical() << "Use --gpu=non-default with an application ID.";
+        return 1;
+    }
 
     if (parser.isSet(listOption)) {
         return handleList();

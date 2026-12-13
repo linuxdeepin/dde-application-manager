@@ -2,6 +2,13 @@
 <node>
     <interface name="org.desktopspec.ApplicationManager1">
         <property type="ao" access="read" name="List" />
+        <property type="a{sv}" access="read" name="NonDefaultGPU">
+            <annotation name="org.qtproject.QtDBus.QtTypeName" value="QVariantMap"/>
+            <annotation name="org.freedesktop.DBus.Description"
+                        value="GPU selected by gpuPreference=non-default. Name (s) is the display name.
+                               Discrete (b) is true if the provider identifies it as discrete.
+                               The map is empty if no alternate GPU is available."/>
+        </property>
         <method name="ReloadApplications">
             <annotation
                 name="org.freedesktop.DBus.Description"

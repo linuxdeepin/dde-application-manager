@@ -19,6 +19,7 @@
 #include "dbus/mimemanager1service.h"
 #include "desktopentry.h"
 #include "identifier.h"
+#include "gpumanager.h"
 #include "compatibilitymanager.h"
 #include "prelaunchsplashhelper.h"
 #include "activationtokenhelper.h"
@@ -72,6 +73,9 @@ public:
     ApplicationManager1Service &operator=(const ApplicationManager1Service &) = delete;
     ApplicationManager1Service &operator=(ApplicationManager1Service &&) = delete;
 
+    Q_PROPERTY(QVariantMap NonDefaultGPU READ nonDefaultGPU NOTIFY nonDefaultGPUChanged)
+    QVariantMap nonDefaultGPU() const { return m_gpuManager.gpuInfo(); }
+
     Q_PROPERTY(QList<QDBusObjectPath> List READ list NOTIFY listChanged)
     [[nodiscard]] QList<QDBusObjectPath> list() const;
 
@@ -117,11 +121,13 @@ Q_SIGNALS:
     void InterfacesAdded(const QDBusObjectPath &object_path, const ObjectInterfaceMap &interfaces);
     void InterfacesRemoved(const QDBusObjectPath &object_path, const QStringList &interfaces);
     void listChanged();
+    void nonDefaultGPUChanged();
 
 private Q_SLOTS:
     void doReloadApplications();
 
 private:
+    GpuManager m_gpuManager;
     bool m_startupPhase{true};
     bool m_isNewSession{false};
     std::unique_ptr<Identifier> m_identifier;

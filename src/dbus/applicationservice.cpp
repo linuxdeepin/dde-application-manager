@@ -477,10 +477,18 @@ QDBusObjectPath ApplicationService::Launch(const QString &action, const QStringL
         setEventAppId(linglongAppId);
     }
 
-    const bool isSingleton =
-        findEntryValue(fromStaticRaw(DesktopFileEntryKey), fromStaticRaw(DesktopEntryXDeepinSingleton), EntryValueType::Boolean)
-            .toBool();
-    const bool singletonWithInstance = isSingleton && !m_Instances.isEmpty();
+    const bool singletonWithInstance = runningSingleton();
+    const bool explicitGpu = optionsMap.contains(u"gpuPreference"_s);
+    const auto preference = optionsMap.take(u"gpuPreference"_s);
+    const auto expectedName = optionsMap.take(u"gpuName"_s).toString();
+    if ((explicitGpu && preference.toString() != u"non-default") || (!explicitGpu && !expectedName.isEmpty())) {
+        safe_sendErrorReply(QDBusError::InvalidArgs, "Unsupported GPU preference.");
+        return {};
+    }
+    if (explicitGpu && singletonWithInstance) {
+        safe_sendErrorReply(QDBusError::Failed, "Quit the running application before switching GPUs.");
+        return {};
+    }
 
     // Those are internal properties, user shouldn't pass them to Application Manager
     optionsMap.remove(fromStaticRaw(BuiltInAutostartOption));
@@ -500,6 +508,20 @@ QDBusObjectPath ApplicationService::Launch(const QString &action, const QStringL
 
     processCompatibility(action, optionsMap, execStr);
     unescapeEnvs(optionsMap);
+
+    const auto gpuHint = desktopEntry->value(fromStaticRaw(DesktopFileEntryKey), u"PrefersNonDefaultGPU"_s);
+    bool validGpuHint = false;
+    const bool prefersGpu = gpuHint && toBoolean(gpuHint->get(), validGpuHint) && validGpuHint;
+    if (explicitGpu || prefersGpu) {
+        // Revalidate at launch, even if a hotplug notification is still queued.
+        const auto gpu = parent()->m_gpuManager.refresh();
+        if (explicitGpu && (gpu.name.isEmpty() || (!expectedName.isEmpty() && gpu.name != expectedName))) {
+            safe_sendErrorReply(QDBusError::Failed, "The requested GPU is no longer available.");
+            return {};
+        }
+        if (!gpu.name.isEmpty())
+            gpu.apply(optionsMap);
+    }
 
     QString workingDir;
     if (auto entryPath = desktopEntry->value(fromStaticRaw(DesktopFileEntryKey), u"Path"_s); entryPath) {
@@ -1280,6 +1302,13 @@ void ApplicationService::setMimeTypes(const QStringList &value) noexcept
     emit MimeTypesChanged();
 }
 
+bool ApplicationService::runningSingleton() const noexcept
+{
+    return m_entry && !m_Instances.isEmpty()
+        && findEntryValue(fromStaticRaw(DesktopFileEntryKey), fromStaticRaw(DesktopEntryXDeepinSingleton),
+                          EntryValueType::Boolean).toBool();
+}
+
 QList<QDBusObjectPath> ApplicationService::instances() const noexcept
 {
     return m_Instances.keys();
@@ -1310,6 +1339,8 @@ bool ApplicationService::addOneInstance(const QString &instanceId,
     }
 
     m_Instances.insert(QDBusObjectPath{objectPath}, QSharedPointer<InstanceService>{service});
+    if (m_Instances.size() == 1 && runningSingleton())
+        emit runningSingletonChanged();
     service->moveToThread(this->thread());
     adaptor->moveToThread(this->thread());
 
@@ -1334,7 +1365,10 @@ void ApplicationService::removeOneInstance(const QDBusObjectPath &instance) noex
         emit InterfacesRemoved(instance, interfaces);
         sendObjectManagerSignal(m_applicationPath.path(), "InterfacesRemoved", instance, QVariant::fromValue(interfaces));
         unregisterObjectFromDBus(instance.path());
+        const bool wasSingleton = runningSingleton();
         m_Instances.remove(instance);
+        if (wasSingleton && m_Instances.isEmpty())
+            emit runningSingletonChanged();
     }
 }
 
@@ -1444,7 +1478,10 @@ void ApplicationService::detachAllInstance() noexcept
         instance->setProperty("Orphaned", true);
     }
 
+    const bool wasSingleton = runningSingleton();
     m_Instances.clear();
+    if (wasSingleton)
+        emit runningSingletonChanged();
     closeAllSplashes();
 }
 
@@ -1494,6 +1531,7 @@ void ApplicationService::resetEntry(DesktopEntry *newEntry) noexcept
     emit x_FlatpakChanged();
     emit x_linglongChanged();
     emit instanceChanged();
+    emit runningSingletonChanged();
     emit lastLaunchedTimeChanged();
     emit iconsChanged();
     emit nameChanged();

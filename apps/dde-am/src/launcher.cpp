@@ -7,6 +7,7 @@
 
 #include <DConfig>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusMetaType>
 
 DCORE_USE_NAMESPACE
@@ -102,6 +103,12 @@ void Launcher::setEnvironmentVariables(const QStringList &envVars)
     m_environmentVariables = envVars;
 }
 
+void Launcher::setNonDefaultGpu(const QString &expectedName)
+{
+    m_nonDefaultGpu = true;
+    m_expectedGpuName = expectedName;
+}
+
 DExpected<void> Launcher::run()
 {
     if (auto value = launch(); !value) {
@@ -110,7 +117,10 @@ DExpected<void> Launcher::run()
 
     if (m_launchedType == Type::ByUser) {
         if (auto ret = updateLaunchedTimes(); !ret) {
-            return ret;
+            if (!m_nonDefaultGpu)
+                return ret;
+            // The GPU launch has already succeeded. Statistics are best effort.
+            qWarning() << ret.error();
         }
     }
 
@@ -139,8 +149,30 @@ DExpected<void> Launcher::launch() noexcept
         options.insert(fromStaticRaw(ExtraArgsOption), m_extraArgs);
     }
 
-    auto msg = QDBusMessage::createMethodCall(
-        fromStaticRaw(DDEApplicationManager1ServiceName), m_path, fromStaticRaw(ApplicationInterface), u"Launch"_s);
+    auto destination = fromStaticRaw(DDEApplicationManager1ServiceName);
+    if (m_nonDefaultGpu) {
+        // Older managers silently ignore unknown options. Check support and bind
+        // Launch to the same service owner, even if it restarts between calls.
+        auto *bus = QDBusConnection::sessionBus().interface();
+        const auto owner = bus ? bus->serviceOwner(destination) : QDBusReply<QString>{};
+        if (!owner.isValid())
+            return DUnexpected{emplace_tag::USE_EMPLACE, 1, "The application manager is unavailable."};
+        destination = owner.value();
+        auto get = QDBusMessage::createMethodCall(destination, fromStaticRaw(DDEApplicationManager1ObjectPath),
+                                                  u"org.freedesktop.DBus.Properties"_s, u"Get"_s);
+        get << fromStaticRaw(ApplicationManager1Interface) << u"NonDefaultGPU"_s;
+        const auto reply = QDBusConnection::sessionBus().call(get);
+        if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty())
+            return DUnexpected{emplace_tag::USE_EMPLACE, 1, "GPU selection is not supported by the application manager."};
+        const auto gpu = qdbus_cast<QVariantMap>(reply.arguments().first().value<QDBusVariant>().variant());
+        const auto name = gpu.value(u"Name"_s).toString();
+        if (name.isEmpty() || (!m_expectedGpuName.isEmpty() && name != m_expectedGpuName))
+            return DUnexpected{emplace_tag::USE_EMPLACE, 1, "The requested GPU is unavailable."};
+        options.insert(u"gpuPreference"_s, u"non-default"_s);
+        options.insert(u"gpuName"_s, name);
+    }
+
+    auto msg = QDBusMessage::createMethodCall(destination, m_path, fromStaticRaw(ApplicationInterface), u"Launch"_s);
     msg.setArguments({m_action, QStringList{}, options});
     auto reply = QDBusConnection::sessionBus().call(msg);
 

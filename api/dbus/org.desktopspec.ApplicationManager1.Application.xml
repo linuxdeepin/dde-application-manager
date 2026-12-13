@@ -53,6 +53,7 @@
             />
         </property>
 
+        <property name="RunningSingleton" type="b" access="read"/>
         <property name="Instances" type="ao" access="read">
             <annotation
                 name="org.freedesktop.DBus.Description"
@@ -167,13 +168,19 @@
                        4. `path` (type s):
                           set this application's working directory, please pass
                           absolute directory path.
+                       5. `gpuPreference` (type s):
+                          non-default requests the alternate GPU for this launch only.
+                          Fails if unavailable or a singleton is already running.
+                          If omitted, PrefersNonDefaultGPU is a best-effort hint.
+                       6. `gpuName` (type s):
+                          optional expected Name from NonDefaultGPU for an explicit request.
                        NOTE:
                        When application launched with `uid` option,
                        `env` option will not take effect at all.
                        The following internal options (prefixed with `_`)
                        are for internal use only and should not be used
                        by external callers:
-                       5. `_launch_type` (type s):
+                       7. `_launch_type` (type s):
                           launch source name for event reporting,
                           e.g. 'dde-launchpad', 'dde-shell'.
                           Defaults to 'unknown' if not specified."
