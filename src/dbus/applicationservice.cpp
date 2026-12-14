@@ -93,7 +93,7 @@ void unescapeEnvs(QVariantMap &options) noexcept
     QStringList result;
     auto envs = it->toStringList();
     for (const auto &var : std::as_const(envs)) {
-        if (var.startsWith(u"DSG_APP_ID="_s)) {
+        if (var.indexOf('=') > 0) {
             result << var;
             continue;
         }
@@ -128,7 +128,31 @@ void ApplicationService::appendExtraEnvironments(QVariantMap &runtimeOptions) co
     }
 
     if (auto it = runtimeOptions.constFind(envKey); it != runtimeOptions.cend()) {
-        appendEnvs(*it, envs);
+        // Only allow whitelisted environment variables from caller-provided envs.
+        // Variables not in the whitelist are filtered out to prevent injection
+        // of unknown or unsafe variables.
+        QStringList callerEnvs;
+        appendEnvs(*it, callerEnvs);
+        for (const auto &var : std::as_const(callerEnvs)) {
+            const int eqPos = var.indexOf('=');
+            if (eqPos > 0) {
+                const auto name = var.left(eqPos);
+                bool whitelisted = false;
+                for (const char *allowed : kAllowedEnvWhitelist) {
+                    if (name == QLatin1String(allowed)) {
+                        whitelisted = true;
+                        break;
+                    }
+                }
+                if (!whitelisted) {
+                    continue;
+                }
+            } else {
+                // Skip entries without NAME=VALUE format
+                continue;
+            }
+            envs.append(var);
+        }
     }
 
     if (auto it = runtimeOptions.constFind(unsetEnvKey); it != runtimeOptions.cend()) {

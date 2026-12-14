@@ -11,6 +11,7 @@
 #include "desktopfilegenerator.h"
 #include "eventreporter.h"
 #include "global.h"
+#include "constant.h"
 #include "propertiesForwarder.h"
 #include "systemdsignaldispatcher.h"
 #include <DUtil>
@@ -1020,6 +1021,18 @@ QDBusObjectPath ApplicationManager1Service::executeCommand(const QString &progra
         environment << QString{"%1=%2"}.arg(key, systemEnv.value(key));
     }
     for (auto it = envVars.constBegin(); it != envVars.constEnd(); ++it) {
+        // Only allow whitelisted environment variables to prevent injection
+        // of unknown or unsafe variables.
+        bool whitelisted = false;
+        for (const char *allowed : kAllowedEnvWhitelist) {
+            if (it.key() == QLatin1String(allowed)) {
+                whitelisted = true;
+                break;
+            }
+        }
+        if (!whitelisted) {
+            continue;
+        }
         environment << QString{"%1=%2"}.arg(it.key(), it.value());
     }
 

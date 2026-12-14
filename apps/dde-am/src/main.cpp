@@ -13,22 +13,17 @@
 #include "launcher.h"
 #include "commandexecutor.h"
 #include "global.h"
+#include "constant.h"
 
 DCORE_USE_NAMESPACE
 namespace {
-
-// Whitelist of environment variables that dde-am passes to launched applications.
-// These are safe variables related to Qt, display, and desktop environment.
-constexpr const char *kEnvWhitelist[] = {
-    "XDG_ACTIVATION_TOKEN",
-};
 
 // Collect whitelisted environment variables from the current process.
 // Returns a list of "NAME=VALUE" strings.
 QStringList collectWhitelistedEnvVars()
 {
     QStringList result;
-    for (const char *name : kEnvWhitelist) {
+    for (const char *name : kAllowedEnvWhitelist) {
         if (qEnvironmentVariableIsSet(name)) {
             QByteArray value = qgetenv(name);
             result.append(QString("%1=%2").arg(QString::fromLatin1(name), QString::fromUtf8(value)));
@@ -110,7 +105,7 @@ int handleExecuteCommand(const QCommandLineParser &parser,
     // Collect whitelisted environment variables from the current process
     envVars.append(collectWhitelistedEnvVars());
 
-    // Handle environment variables from -e/--env option (overrides whitelisted)
+    // Handle environment variables from -e/--env option (overrides collected)
     if (parser.isSet(envOption)) {
         envVars.append(parser.values(envOption));
     }
@@ -146,7 +141,7 @@ int handleLaunchApp(const QCommandLineParser &parser,
     // Collect whitelisted environment variables from the current process
     envVars.append(collectWhitelistedEnvVars());
 
-    // Handle environment variables from -e/--env option (overrides whitelisted)
+    // Handle environment variables from -e/--env option (overrides collected)
     if (parser.isSet(envOption)) {
         envVars.append(parser.values(envOption));
     }
