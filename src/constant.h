@@ -112,15 +112,7 @@ constexpr static auto &ExtraArgsOption = u"_extraArgs";
 constexpr static auto &DesktopDDE = u"DDE";
 constexpr static auto &DesktopDeepin = u"deepin";
 
-// Environment variables allowed to be passed through from caller-provided
-// environments. Only variables in this whitelist are accepted; all others
-// are filtered out to prevent injection of unknown variables.
-constexpr static const char *kAllowedEnvWhitelist[] = {
-    "__NV_PRIME_RENDER_OFFLOAD",
-    "__GLX_VENDOR_LIBRARY_NAME",
-    "__VK_LAYER_NV_optimus",
-    "DRI_PRIME",
-    "XDG_ACTIVATION_TOKEN",
-};
+constexpr static auto &AllowedEnvWhitelist = u"allowedEnvWhitelist";
+constexpr static auto &ExplicitEnvOption = u"explicitEnv";
 
 #endif

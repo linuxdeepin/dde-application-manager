@@ -122,9 +122,24 @@ void ApplicationService::appendExtraEnvironments(QVariantMap &runtimeOptions) co
     const auto &envKey = fromStaticRaw(EnvKey);
     const auto &unsetEnvKey = fromStaticRaw(UnsetEnvKey);
 
+    // Read the env whitelist from DConfig (no subpath, global config)
+    QStringList whitelist;
+    std::unique_ptr<DConfig> whitelistConfig(
+        DConfig::create(fromStaticRaw(ApplicationServiceID), fromStaticRaw(ApplicationManagerConfig)));
+    if (whitelistConfig && whitelistConfig->isValid()) {
+        whitelist = whitelistConfig->value(fromStaticRaw(AllowedEnvWhitelist)).toStringList();
+    }
+
     const QString &env = environ();
     if (!env.isEmpty()) {
-        envs.append(env);
+        // wordexp the environ string to split into individual NAME=VALUE assignments
+        wordexp_t p;
+        if (wordexp(env.toStdString().c_str(), &p, 0) == 0) {
+            for (size_t i = 0; i < p.we_wordc; i++) {
+                envs.append(QString::fromLocal8Bit(p.we_wordv[i]));
+            }
+            wordfree(&p);
+        }
     }
 
     if (auto it = runtimeOptions.constFind(envKey); it != runtimeOptions.cend()) {
@@ -137,22 +152,18 @@ void ApplicationService::appendExtraEnvironments(QVariantMap &runtimeOptions) co
             const int eqPos = var.indexOf('=');
             if (eqPos > 0) {
                 const auto name = var.left(eqPos);
-                bool whitelisted = false;
-                for (const char *allowed : kAllowedEnvWhitelist) {
-                    if (name == QLatin1String(allowed)) {
-                        whitelisted = true;
-                        break;
-                    }
+                if (whitelist.contains(name)) {
+                    envs.append(var);
                 }
-                if (!whitelisted) {
-                    continue;
-                }
-            } else {
-                // Skip entries without NAME=VALUE format
-                continue;
             }
-            envs.append(var);
         }
+    }
+
+    // Explicit env vars (-e/--env) are user-specified, no whitelist filtering
+    const auto &explicitEnvKey = fromStaticRaw(ExplicitEnvOption);
+    if (auto it = runtimeOptions.constFind(explicitEnvKey); it != runtimeOptions.cend()) {
+        appendEnvs(*it, envs);
+        runtimeOptions.remove(explicitEnvKey);
     }
 
     if (auto it = runtimeOptions.constFind(unsetEnvKey); it != runtimeOptions.cend()) {

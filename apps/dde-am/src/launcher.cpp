@@ -139,6 +139,10 @@ DExpected<void> Launcher::launch() noexcept
         options.insert(fromStaticRaw(ExtraArgsOption), m_extraArgs);
     }
 
+    if (!m_explicitEnvVars.isEmpty()) {
+        options.insert(fromStaticRaw(ExplicitEnvOption), m_explicitEnvVars);
+    }
+
     auto msg = QDBusMessage::createMethodCall(
         fromStaticRaw(DDEApplicationManager1ServiceName), m_path, fromStaticRaw(ApplicationInterface), u"Launch"_s);
     msg.setArguments({m_action, QStringList{}, options});
@@ -207,4 +211,9 @@ void Launcher::setLaunchType(const QString &launchType)
 void Launcher::setExtraArgs(const QStringList &args)
 {
     m_extraArgs = args;
+}
+
+void Launcher::setExplicitEnvironmentVariables(const QStringList &envVars)
+{
+    m_explicitEnvVars = envVars;
 }

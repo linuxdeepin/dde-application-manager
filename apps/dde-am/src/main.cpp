@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QUrl>
 
+#include <DConfig>
 #include <DUtil>
 
 #include "launcher.h"
@@ -23,10 +24,16 @@ namespace {
 QStringList collectWhitelistedEnvVars()
 {
     QStringList result;
-    for (const char *name : kAllowedEnvWhitelist) {
-        if (qEnvironmentVariableIsSet(name)) {
-            QByteArray value = qgetenv(name);
-            result.append(QString("%1=%2").arg(QString::fromLatin1(name), QString::fromUtf8(value)));
+    std::unique_ptr<DConfig> config(DConfig::create(
+        fromStaticRaw(ApplicationServiceID), fromStaticRaw(ApplicationManagerConfig)));
+    if (!config || !config->isValid()) {
+        return result;
+    }
+    const auto whitelist = config->value(fromStaticRaw(AllowedEnvWhitelist)).toStringList();
+    for (const auto &name : whitelist) {
+        if (qEnvironmentVariableIsSet(name.toLocal8Bit().constData())) {
+            QByteArray value = qgetenv(name.toLocal8Bit().constData());
+            result.append(QString("%1=%2").arg(name, QString::fromUtf8(value)));
         }
     }
     return result;
@@ -137,13 +144,14 @@ int handleLaunchApp(const QCommandLineParser &parser,
     QString appId;
     QString action;
     QStringList envVars;
+    QStringList explicitEnvVars;
 
     // Collect whitelisted environment variables from the current process
     envVars.append(collectWhitelistedEnvVars());
 
-    // Handle environment variables from -e/--env option (overrides collected)
+    // Handle environment variables from -e/--env option (explicit, no filtering)
     if (parser.isSet(envOption)) {
-        envVars.append(parser.values(envOption));
+        explicitEnvVars = parser.values(envOption);
     }
 
     auto arguments = parser.positionalArguments();
@@ -203,6 +211,10 @@ int handleLaunchApp(const QCommandLineParser &parser,
 
     if (!envVars.isEmpty()) {
         launcher.setEnvironmentVariables(envVars);
+    }
+
+    if (!explicitEnvVars.isEmpty()) {
+        launcher.setExplicitEnvironmentVariables(explicitEnvVars);
     }
 
     if (!extraArgs.isEmpty()) {
