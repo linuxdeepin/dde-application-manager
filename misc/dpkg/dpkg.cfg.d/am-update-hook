@@ -1,1 +1,4 @@
-post-invoke="busctl call org.desktopspec.ApplicationUpdateNotifier1 /org/desktopspec/ApplicationUpdateNotifier1 org.freedesktop.DBus.Peer Ping &> /dev/null || /bin/true"
+# Use POSIX redirection instead of bash-only `&>`: /bin/sh is dash on Deepin,
+# where `&>` backgrounds busctl instead of redirecting its output. Keep this
+# hook synchronous so ApplicationUpdated is emitted after dpkg finishes.
+post-invoke="busctl call org.desktopspec.ApplicationUpdateNotifier1 /org/desktopspec/ApplicationUpdateNotifier1 org.freedesktop.DBus.Peer Ping >/dev/null 2>&1 || /bin/true"
