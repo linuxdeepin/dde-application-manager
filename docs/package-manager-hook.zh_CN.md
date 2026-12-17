@@ -25,7 +25,7 @@ busctl call org.desktopspec.ApplicationUpdateNotifier1 \
 
 文件: `/etc/dpkg/dpkg.cfg.d/am-update-hook`
 ```bash
-post-invoke="busctl call org.desktopspec.ApplicationUpdateNotifier1 /org/desktopspec/ApplicationUpdateNotifier1 org.freedesktop.DBus.Peer Ping &> /dev/null || /bin/true"
+post-invoke="busctl call org.desktopspec.ApplicationUpdateNotifier1 /org/desktopspec/ApplicationUpdateNotifier1 org.freedesktop.DBus.Peer Ping >/dev/null 2>&1 || /bin/true"
 ```
 
 ## 打包维护者注意事项
