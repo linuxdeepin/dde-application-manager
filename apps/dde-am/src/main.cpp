@@ -24,7 +24,9 @@ namespace {
 QStringList collectWhitelistedEnvVars()
 {
     QStringList result;
-    std::unique_ptr<DConfig> config(DConfig::create(
+    // Persist the DConfig object for the process lifetime: same config + subpath
+    // is reused across calls instead of creating and destroying each time.
+    static std::unique_ptr<DConfig> config(DConfig::create(
         fromStaticRaw(ApplicationServiceID), fromStaticRaw(ApplicationManagerConfig)));
     if (!config || !config->isValid()) {
         return result;

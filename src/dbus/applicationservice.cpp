@@ -122,10 +122,11 @@ void ApplicationService::appendExtraEnvironments(QVariantMap &runtimeOptions) co
     const auto &envKey = fromStaticRaw(EnvKey);
     const auto &unsetEnvKey = fromStaticRaw(UnsetEnvKey);
 
-    // Read the env whitelist from DConfig (no subpath, global config)
-    QStringList whitelist;
-    std::unique_ptr<DConfig> whitelistConfig(
+    // Read the env whitelist from DConfig (no subpath, global config).
+    // Persist the DConfig object: same config + subpath is reused across all calls.
+    static std::unique_ptr<DConfig> whitelistConfig(
         DConfig::create(fromStaticRaw(ApplicationServiceID), fromStaticRaw(ApplicationManagerConfig)));
+    QStringList whitelist;
     if (whitelistConfig && whitelistConfig->isValid()) {
         whitelist = whitelistConfig->value(fromStaticRaw(AllowedEnvWhitelist)).toStringList();
     }
@@ -170,16 +171,19 @@ void ApplicationService::appendExtraEnvironments(QVariantMap &runtimeOptions) co
         appendEnvs(*it, unsetEnvs);
     }
 
-    std::unique_ptr<DConfig> config(DConfig::create(fromStaticRaw(ApplicationServiceID),
-                                                    fromStaticRaw(ApplicationManagerConfig),
-                                                    u'/' % id()));  // $appid as subpath
-    if (config->isValid()) {
-        auto extraEnvs = config->value(fromStaticRaw(AppExtraEnvironments)).toStringList();
+    // Per-app DConfig (subpath /$appid): persist as member for reuse across calls.
+    if (!m_appDConfig) {
+        m_appDConfig.reset(DConfig::create(fromStaticRaw(ApplicationServiceID),
+                                           fromStaticRaw(ApplicationManagerConfig),
+                                           u'/' % id()));
+    }
+    if (m_appDConfig && m_appDConfig->isValid()) {
+        auto extraEnvs = m_appDConfig->value(fromStaticRaw(AppExtraEnvironments)).toStringList();
         if (!extraEnvs.isEmpty()) {
             envs.append(std::move(extraEnvs));
         }
 
-        auto envsBlacklist = config->value(fromStaticRaw(AppEnvironmentsBlacklist)).toStringList();
+        auto envsBlacklist = m_appDConfig->value(fromStaticRaw(AppEnvironmentsBlacklist)).toStringList();
         if (!envsBlacklist.isEmpty()) {
             unsetEnvs.append(std::move(envsBlacklist));
         }
