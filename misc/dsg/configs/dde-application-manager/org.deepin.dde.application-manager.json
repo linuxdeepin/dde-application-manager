@@ -33,13 +33,32 @@
             "visibility": "private"
         },
         "skipEventAppIds": {
-            "value": ["dde-file-manager"],
+            "value": [
+                "dde-file-manager"
+            ],
             "serial": 0,
             "flags": [],
             "name": "Skip event reporting for these application IDs",
             "name[zh_CN]": "跳过这些应用的埋点上报",
             "description": "Applications that report events by themselves; application-manager will skip duplicate reporting.",
             "permissions": "readonly",
+            "visibility": "private"
+        },
+        "allowedEnvWhitelist": {
+            "value": [
+                "__NV_PRIME_RENDER_OFFLOAD",
+                "__NV_PRIME_RENDER_OFFLOAD_PROVIDER",
+                "__GLX_VENDOR_LIBRARY_NAME",
+                "__VK_LAYER_NV_optimus",
+                "DRI_PRIME",
+                "XDG_ACTIVATION_TOKEN"
+            ],
+            "serial": 0,
+            "flags": [],
+            "name": "Allowed environment variables whitelist for dde-am passthrough",
+            "name[zh_CN]": "dde-am 环境变量透传白名单",
+            "description": "Environment variables in this list are allowed to be passed from dde-am to AM service.",
+            "permissions": "readwrite",
             "visibility": "private"
         }
     }
