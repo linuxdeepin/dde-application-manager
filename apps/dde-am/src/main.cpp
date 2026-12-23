@@ -8,30 +8,34 @@
 #include <QFileInfo>
 #include <QUrl>
 
+#include <DConfig>
 #include <DUtil>
 
 #include "launcher.h"
 #include "commandexecutor.h"
 #include "global.h"
+#include "constant.h"
 
 DCORE_USE_NAMESPACE
 namespace {
-
-// Whitelist of environment variables that dde-am passes to launched applications.
-// These are safe variables related to Qt, display, and desktop environment.
-constexpr const char *kEnvWhitelist[] = {
-    "XDG_ACTIVATION_TOKEN",
-};
 
 // Collect whitelisted environment variables from the current process.
 // Returns a list of "NAME=VALUE" strings.
 QStringList collectWhitelistedEnvVars()
 {
     QStringList result;
-    for (const char *name : kEnvWhitelist) {
-        if (qEnvironmentVariableIsSet(name)) {
-            QByteArray value = qgetenv(name);
-            result.append(QString("%1=%2").arg(QString::fromLatin1(name), QString::fromUtf8(value)));
+    // Persist the DConfig object for the process lifetime: same config + subpath
+    // is reused across calls instead of creating and destroying each time.
+    static std::unique_ptr<DConfig> config(DConfig::create(
+        fromStaticRaw(ApplicationServiceID), fromStaticRaw(ApplicationManagerConfig)));
+    if (!config || !config->isValid()) {
+        return result;
+    }
+    const auto whitelist = config->value(fromStaticRaw(AllowedEnvWhitelist)).toStringList();
+    for (const auto &name : whitelist) {
+        if (qEnvironmentVariableIsSet(name.toLocal8Bit().constData())) {
+            QByteArray value = qgetenv(name.toLocal8Bit().constData());
+            result.append(QString("%1=%2").arg(name, QString::fromUtf8(value)));
         }
     }
     return result;
@@ -110,7 +114,7 @@ int handleExecuteCommand(const QCommandLineParser &parser,
     // Collect whitelisted environment variables from the current process
     envVars.append(collectWhitelistedEnvVars());
 
-    // Handle environment variables from -e/--env option (overrides whitelisted)
+    // Handle environment variables from -e/--env option (overrides collected)
     if (parser.isSet(envOption)) {
         envVars.append(parser.values(envOption));
     }
@@ -142,13 +146,14 @@ int handleLaunchApp(const QCommandLineParser &parser,
     QString appId;
     QString action;
     QStringList envVars;
+    QStringList explicitEnvVars;
 
     // Collect whitelisted environment variables from the current process
     envVars.append(collectWhitelistedEnvVars());
 
-    // Handle environment variables from -e/--env option (overrides whitelisted)
+    // Handle environment variables from -e/--env option (explicit, no filtering)
     if (parser.isSet(envOption)) {
-        envVars.append(parser.values(envOption));
+        explicitEnvVars = parser.values(envOption);
     }
 
     auto arguments = parser.positionalArguments();
@@ -208,6 +213,10 @@ int handleLaunchApp(const QCommandLineParser &parser,
 
     if (!envVars.isEmpty()) {
         launcher.setEnvironmentVariables(envVars);
+    }
+
+    if (!explicitEnvVars.isEmpty()) {
+        launcher.setExplicitEnvironmentVariables(explicitEnvVars);
     }
 
     if (!extraArgs.isEmpty()) {

@@ -23,6 +23,11 @@
 #include <QTextStream>
 #include <QUuid>
 #include <memory>
+#include <dtkcore_global.h>
+
+DCORE_BEGIN_NAMESPACE
+class DConfig;
+DCORE_END_NAMESPACE
 
 struct AutostartSource
 {
@@ -229,6 +234,7 @@ private:
     QSet<QString> m_splashInstanceIds;
     bool m_propertiesForwarderInitialized{false};
     QString m_eventAppId;
+    mutable std::unique_ptr<DTK_CORE_NAMESPACE::DConfig> m_appDConfig;
     void updateAfterLaunch(bool isLaunch) noexcept;
     static bool shouldBeShown(const std::unique_ptr<DesktopEntry> &entry, QStringView desktopId, const SessionOverrideConfig *sessionConfig = nullptr) noexcept;
     [[nodiscard]] bool autostartCheck() const noexcept;
