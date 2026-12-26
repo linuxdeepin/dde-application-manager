@@ -16,7 +16,7 @@ Q_LOGGING_CATEGORY(DDEAMProf, "dde.am.prof", QtInfoMsg)
 namespace {
 void registerComplexDbusType()
 {
-    qRegisterMetaType<ObjectInterfaceMap>();
+    qRegisterMetaType<ObjectInterfaceMap>("ObjectInterfaceMap");
     qDBusRegisterMetaType<ObjectInterfaceMap>();
     qRegisterMetaType<ObjectMap>();
     qDBusRegisterMetaType<ObjectMap>();
