@@ -209,14 +209,14 @@ ParserError DesktopFileParser::addEntry(Groups::iterator group) noexcept
     // https://specifications.freedesktop.org/desktop-entry/latest/localized-keys.html
     const qsizetype localeBegin = keyBytes.indexOf('[');
     const qsizetype localeEnd = keyBytes.lastIndexOf(']');
-    if ((localeBegin == -1) != (localeEnd == -1)) {
-        qCDebug(logDesktopFileParser) << "unmatched [] detected in desktop file, skip this line: " << toUtf8String(m_line);
+    const bool hasLocaleKey = localeBegin != -1;
+    if (hasLocaleKey ? localeEnd <= localeBegin : localeEnd != -1) {
+        qCDebug(logDesktopFileParser) << "invalid [] detected in desktop file, skip this line: " << toUtf8String(m_line);
         clearLine();
 
         return ParserError::NoError;
     }
 
-    const bool hasLocaleKey = localeBegin != -1;
     QByteArrayView mainKeyBytes = keyBytes;
     QString localeKey;
     QStringView localeKeyView;
