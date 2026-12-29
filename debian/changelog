@@ -1,3 +1,9 @@
+dde-application-manager (1.2.63.2) unstable; urgency=medium
+
+  * build(debian): add libdtk6core-bin build dependency
+
+ -- Kun Zhang <zhangkun2@uniontech.com>  Tue, 29 Dec 2026 13:14:12 +0800
+
 dde-application-manager (1.2.63.1) unstable; urgency=medium
 
   * fix(hooks): move debFix outside loader trust
