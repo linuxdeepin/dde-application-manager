@@ -21,6 +21,7 @@ public:
     void setLaunchType(const QString &launchType);
     void setEnvironmentVariables(const QStringList &envVars);
     void setExtraArgs(const QStringList &args);
+    void setExplicitEnvironmentVariables(const QStringList &envVars);
     Dtk::Core::DExpected<void> run();
 
     static Dtk::Core::DExpected<QStringList> appIds();
@@ -37,4 +38,5 @@ private:
     QString m_launchType;
     QStringList m_environmentVariables;
     QStringList m_extraArgs;
+    QStringList m_explicitEnvVars;
 };

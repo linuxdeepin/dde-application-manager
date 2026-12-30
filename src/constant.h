@@ -112,4 +112,7 @@ constexpr static auto &ExtraArgsOption = u"_extraArgs";
 constexpr static auto &DesktopDDE = u"DDE";
 constexpr static auto &DesktopDeepin = u"deepin";
 
+constexpr static auto &AllowedEnvWhitelist = u"allowedEnvWhitelist";
+constexpr static auto &ExplicitEnvOption = u"explicitEnv";
+
 #endif
