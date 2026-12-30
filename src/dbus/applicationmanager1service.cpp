@@ -265,7 +265,9 @@ void ApplicationManager1Service::initService(QDBusConnection &connection) noexce
     const auto &desktopDirs = getApplicationsDirs();
     auto unhandled = m_watcher.addPaths(desktopDirs);
     for (const auto &dir : std::as_const(unhandled)) {
-        qCCritical(DDEAM) << "couldn't watch directory:" << dir;
+        // Non-existent directories in XDG search paths are expected (e.g.
+        // /usr/local/share/applications); not an error, only log at debug level.
+        qCDebug(DDEAM) << "couldn't watch directory:" << dir;
     }
 
     auto &dispatcher = SystemdSignalDispatcher::instance();

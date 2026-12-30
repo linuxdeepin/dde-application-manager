@@ -290,7 +290,8 @@ std::optional<MimeInfo> MimeInfo::createMimeInfo(const QString &directory) noexc
 {
     const QFileInfo dirInfo{directory};
     if (!dirInfo.isDir()) {
-        qCritical() << "directory" << directory << "is not a valid directory.";
+        // Some XDG mime directories may not exist; this is normal, not an error.
+        qCDebug(DDEAMMime) << "directory" << directory << "is not a valid directory.";
         return std::nullopt;
     }
 
