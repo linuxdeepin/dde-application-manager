@@ -1,3 +1,9 @@
+dde-application-manager (6.3.3) unstable; urgency=medium
+
+  * fix: register ObjectInterfaceMap D-Bus alias name for Qt 6
+
+ -- Fangxun Zhao <zhaofangxun@uniontech.com>  Wed, 30 Dec 2026 15:35:13 +0800
+
 dde-application-manager (6.3.2) unstable; urgency=medium
 
   * fix: use POSIX redirection in am-update-hook
